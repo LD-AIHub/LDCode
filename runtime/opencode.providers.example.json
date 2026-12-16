@@ -1,0 +1,36 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "groq/REPLACE_WITH_MODEL_ID",
+  "providers": {
+    "groq": {
+      "name": "Groq",
+      "env": ["GROQ_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://api.groq.com/openai/v1" },
+      "models": {}
+    },
+    "gemini": {
+      "name": "Google Gemini API",
+      "env": ["GEMINI_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai" },
+      "models": {}
+    },
+    "openrouter": {
+      "name": "OpenRouter",
+      "env": ["OPENROUTER_API_KEY"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": { "baseURL": "https://openrouter.ai/api/v1" },
+      "models": {}
+    },
+    "cloudflare": {
+      "name": "Cloudflare Workers AI",
+      "env": ["CLOUDFLARE_API_TOKEN"],
+      "package": "@opencode/ai/providers/openai-compatible",
+      "settings": {
+        "baseURL": "https://api.cloudflare.com/client/v4/accounts/\${CLOUDFLARE_ACCOUNT_ID}/ai/v1"
+      },
+      "models": {}
+    }
+  }
+}
