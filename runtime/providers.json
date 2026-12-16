@@ -1,0 +1,142 @@
+{
+  "schemaVersion": 1,
+  "title": "LDCode 统一模型与 Agent 接入目录",
+  "defaultProvider": "ollama",
+  "security": {
+    "secrets": "仅从运行环境变量读取；禁止把真实 API Key 写入仓库、浏览器响应或日志。",
+    "browserDirectCalls": false,
+    "note": "云端模型请求由 LDCode 本地服务端代理，浏览器不直接持有供应商密钥。"
+  },
+  "providers": [
+    {
+      "id": "ollama",
+      "name": "Ollama 本地模型",
+      "type": "local",
+      "protocol": "ollama-chat",
+      "baseURL": "http://127.0.0.1:11434",
+      "apiKeyEnv": null,
+      "freeTier": "本地运行，无 API 调用费；需要本机算力和模型文件",
+      "modelDiscovery": "GET /api/tags",
+      "chatPath": "/api/chat",
+      "enabled": true
+    },
+    {
+      "id": "google-gemini",
+      "name": "Google Gemini API",
+      "type": "cloud",
+      "protocol": "openai-compatible",
+      "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
+      "apiKeyEnv": "GEMINI_API_KEY",
+      "freeTier": "提供免费层；模型、地区、速率和数据政策以 Google AI Studio 当前页面为准",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://ai.google.dev/gemini-api/docs/openai"
+    },
+    {
+      "id": "groq",
+      "name": "GroqCloud",
+      "type": "cloud",
+      "protocol": "openai-compatible",
+      "baseURL": "https://api.groq.com/openai/v1",
+      "apiKeyEnv": "GROQ_API_KEY",
+      "freeTier": "提供开发者免费额度/速率限制；以控制台当前额度为准",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://console.groq.com/docs/openai"
+    },
+    {
+      "id": "openrouter",
+      "name": "OpenRouter",
+      "type": "gateway",
+      "protocol": "openai-compatible",
+      "baseURL": "https://openrouter.ai/api/v1",
+      "apiKeyEnv": "OPENROUTER_API_KEY",
+      "freeTier": "可选带 :free 的模型；免费模型可用性和每日额度会变化",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://openrouter.ai/docs"
+    },
+    {
+      "id": "cloudflare-workers-ai",
+      "name": "Cloudflare Workers AI",
+      "type": "cloud",
+      "protocol": "openai-compatible",
+      "baseURL": "https://api.cloudflare.com/client/v4/accounts/${CLOUDFLARE_ACCOUNT_ID}/ai/v1",
+      "apiKeyEnv": "CLOUDFLARE_API_TOKEN",
+      "requiredEnv": [
+        "CLOUDFLARE_ACCOUNT_ID"
+      ],
+      "freeTier": "按 Cloudflare 账户每日免费用量/Neuron 额度计；超额规则以控制台为准",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://developers.cloudflare.com/workers-ai/configuration/open-ai-compatibility/"
+    },
+    {
+      "id": "sambanova",
+      "name": "SambaNova Cloud",
+      "type": "cloud",
+      "protocol": "openai-compatible",
+      "baseURL": "https://api.sambanova.ai/v1",
+      "apiKeyEnv": "SAMBANOVA_API_KEY",
+      "freeTier": "有免费开发额度/层级，具体模型与请求限制以账户控制台为准",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://docs.sambanova.ai/"
+    },
+    {
+      "id": "zai",
+      "name": "Z.ai / GLM API",
+      "type": "cloud",
+      "protocol": "openai-compatible",
+      "baseURL": "https://api.z.ai/api/paas/v4",
+      "apiKeyEnv": "ZAI_API_KEY",
+      "freeTier": "按当前产品计划或活动提供免费额度；创建密钥前核对账户页面",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true,
+      "docs": "https://docs.z.ai/"
+    },
+    {
+      "id": "custom-openai",
+      "name": "自定义 OpenAI 兼容接口",
+      "type": "custom",
+      "protocol": "openai-compatible",
+      "baseURL": "",
+      "apiKeyEnv": "LDCODE_CUSTOM_API_KEY",
+      "requiredEnv": [
+        "LDCODE_CUSTOM_BASE_URL"
+      ],
+      "freeTier": "由用户选择的服务商决定",
+      "modelDiscovery": "GET /models",
+      "chatPath": "/chat/completions",
+      "enabled": true
+    }
+  ],
+  "agents": [
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "type": "coding-agent",
+      "integration": "CLI + 自身 Provider 系统",
+      "command": "opencode",
+      "connectCommand": "/connect",
+      "modelCommand": "/models",
+      "configFile": "opencode.json",
+      "freeTier": "OpenCode 本身是编码 Agent，不等同于免费模型 API；它连接的模型可能免费、付费或 OAuth 方案",
+      "note": "OpenCode 内部免费模型不保证可由 LDCode 的普通 API 代理直接调用；按 OpenCode 官方文档区分客户端内免费层和外部推理 API。",
+      "docs": "https://opencode.ai/docs/providers/"
+    },
+    {
+      "id": "openai-compatible",
+      "name": "OpenAI 兼容供应商",
+      "type": "provider-adapter",
+      "integration": "统一 Chat Completions + Models API",
+      "note": "可连接任何符合 OpenAI Chat Completions 格式的自定义服务。"
+    }
+  ]
+}
