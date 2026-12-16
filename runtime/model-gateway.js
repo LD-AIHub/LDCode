@@ -20,7 +20,7 @@ function publicProviders() {
   return REGISTRY.providers.map((p) => ({
     id:p.id,name:p.name,type:p.type,protocol:p.protocol,baseURL:p.id==='custom-openai'?'':p.baseURL,
     apiKeyEnv:p.apiKeyEnv,requiredEnv:p.requiredEnv||[],
-    configured:p.protocol==='ollama-chat'?true:Boolean(resolveKey(p)&&resolveBaseURL(p)),
+    configured:p.protocol==='ollama-chat'?true:Boolean(resolveKey(p)&&resolveBaseURL(p)&&(p.requiredEnv||[]).every((name)=>Boolean(process.env[name]))),
     freeTier:p.freeTier,modelDiscovery:p.modelDiscovery,chatPath:p.chatPath,docs:p.docs||null
   }));
 }
