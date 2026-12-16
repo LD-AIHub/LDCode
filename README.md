@@ -27,7 +27,7 @@ LDCode 是产品名。底座仍是 freebuff 开源项目，不换底座。
 
 也可以手动：`node tools/bootstrap.js` 再 `node runtime/server.js`。bootstrap 可重复跑，会补齐缺的部分；加 `--check` 只检查不写。
 
-模型可选。装了 Ollama 且拉了模型，变色龙就走真模型；没装就走离线讲解，界面不空。
+模型可选。装了 Ollama 且拉了模型，变色龙就走真模型；没装就走离线讲解，界面不空。 云端模型可通过服务端环境变量接入；配置方式见 [MODEL_PROVIDERS.md](MODEL_PROVIDERS.md)。在聊天请求中传入 `providerId` 和 `modelId` 即可选择供应商。OpenCode 是独立编码 Agent，可用 `/connect` 和 `/models` 连接其支持的模型。
 
 ```bat
 ollama serve
@@ -51,6 +51,10 @@ ollama pull qwen2.5-coder:7b
 | `runtime/map-theme.json` | 23 条地图物件：国家、颜色、占地、外观 |
 | `runtime/workflow.json` | 安装工作流 |
 | `runtime/ollama.js` | Ollama 客户端 |
+| `runtime/providers.json` | 模型供应商目录：Ollama、Gemini、Groq、OpenRouter、Cloudflare、SambaNova、Z.ai、自定义接口 |
+| `runtime/model-gateway.js` | 统一模型网关：本地 Ollama + OpenAI 兼容 API |
+| `runtime/opencode.providers.example.json` | OpenCode 自定义供应商配置模板 |
+| `MODEL_PROVIDERS.md` | 免费额度说明、API 地址、密钥环境变量、调用接口与 OpenCode 接入步骤 |
 | `agents/*.md` | Agent 边界提示词，一角色一份 |
 | `projects/dev-workbench/` | 本地代码仓库，第一次启动自动建 |
 | `prototype/` | 早前的红警原型，留档，不参与运行 |
@@ -66,6 +70,9 @@ ollama pull qwen2.5-coder:7b
 | `GET /api/session` | 本机：直接发本机口令。外网：只说「要口令」，不发口令 | 不要 |
 | `GET /api/state` | 底座状态、Agent、地图物件、模型是否在线 | 要 |
 | `POST /api/chat` | 按角色边界调模型；模型不在时返回离线讲解 | 要 |
+| `GET /api/models/providers` | 查看供应商目录和密钥配置状态（不返回密钥） | 要 |
+| `GET /api/models/list?provider=groq` | 获取指定供应商实时模型列表 | 要 |
+| `POST /api/models/chat` | 统一调用指定供应商和模型 | 要 |
 | `POST /api/tool` | 白名单工具：读写文件、列目录、跑命令、git、看模型 | 要 |
 | `GET /api/health` | 存活检查。没口令只回 `{"ok":true}` | 不要 |
 
