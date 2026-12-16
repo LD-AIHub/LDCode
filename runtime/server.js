@@ -7,6 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { exec } = require('child_process');
+const MODEL_GATEWAY = require('./model-gateway');
 
 const ROOT = path.resolve(__dirname, '..');
 const CFG = readJson(path.join(__dirname, 'freebuff.config.json'));
@@ -366,10 +367,12 @@ async function apiState(res) {
       remoteAccess: REMOTE_ACCESS,
     },
     model: {
+      providerId: CFG.model.providerId || 'ollama',
       name: CFG.model.name,
       endpoint: CFG.model.endpoint,
       online: await ollamaOnline(),
     },
+    modelProviders: MODEL_GATEWAY.publicProviders(),
     nations: map.nations,
     items: map.items,
     agents: agents.map((a) => ({
@@ -393,6 +396,44 @@ async function apiState(res) {
   });
 }
 
+async function apiModelProviders(req, res) {
+  if (!guard(req, res)) return;
+  return json(res, 200, { providers: MODEL_GATEWAY.publicProviders() });
+}
+
+async function apiModelList(req, res, url) {
+  if (!guard(req, res)) return;
+  const providerId = url.searchParams.get('provider') || '';
+  if (!providerId) return json(res, 400, { error: '缺少 provider 参数' });
+  try {
+    const models = await MODEL_GATEWAY.listModels(providerId);
+    return json(res, 200, { providerId, models });
+  } catch (err) {
+    return json(res, 502, { providerId, error: err.message });
+  }
+}
+
+async function apiModelChat(req, res) {
+  if (!guard(req, res)) return;
+  const b = await body(req);
+  const providerId = b.providerId || CFG.model.providerId || 'ollama';
+  const agent = b.agentId ? findAgent(b.agentId) : null;
+  if (b.agentId && !agent) return json(res, 404, { error: '没有这个 Agent' });
+  const messages = Array.isArray(b.messages) ? b.messages.slice() : [];
+  if (!messages.length) return json(res, 400, { error: '消息为空' });
+  if (agent) messages.unshift({ role: 'system', content: buildSystem(agent, b.modeId || CFG.chameleon.defaultMode) });
+  try {
+    const text = await MODEL_GATEWAY.chat({
+      providerId, model: b.modelId, messages,
+      temperature: Number.isFinite(b.temperature) ? b.temperature : CFG.model.temperature,
+      timeoutMs: CFG.model.timeoutMs
+    });
+    return json(res, 200, { text, providerId, model: b.modelId, offline: false });
+  } catch (err) {
+    return json(res, 502, { error: err.message, providerId, model: b.modelId });
+  }
+}
+
 async function apiChat(req, res) {
   if (!guard(req, res)) return;
   const b = await body(req);
@@ -404,16 +445,19 @@ async function apiChat(req, res) {
   const modeId = b.modeId || CFG.chameleon.defaultMode;
   const system = { role: 'system', content: buildSystem(agent, modeId) };
   const last = messages[messages.length - 1]?.content || '';
-  const online = await ollamaOnline();
-
-  if (!online) {
-    return json(res, 200, { text: offlineReply(agent, modeId, last), offline: true, model: CFG.model.name });
-  }
+  const providerId = b.providerId || CFG.model.providerId || 'ollama';
+  const modelId = b.modelId || CFG.model.name;
   try {
-    const text = await ollamaChat([system, ...messages], CFG.model.name, CFG.model.temperature);
-    return json(res, 200, { text, offline: false, model: CFG.model.name });
+    const text = await MODEL_GATEWAY.chat({
+      providerId, model: modelId, messages: [system, ...messages],
+      temperature: CFG.model.temperature, timeoutMs: CFG.model.timeoutMs
+    });
+    return json(res, 200, { text, offline: false, providerId, model: modelId });
   } catch (err) {
-    return json(res, 200, { text: offlineReply(agent, modeId, last), offline: true, error: err.message });
+    if (providerId === 'ollama') {
+      return json(res, 200, { text: offlineReply(agent, modeId, last), offline: true, providerId, model: modelId, error: err.message });
+    }
+    return json(res, 502, { error: err.message, providerId, model: modelId });
   }
 }
 
@@ -515,6 +559,9 @@ const server = http.createServer(async (req, res) => {
       if (!guard(req, res)) return;
       return await apiState(res);
     }
+    if (req.method === 'GET' && url.pathname === '/api/models/providers') return await apiModelProviders(req, res);
+    if (req.method === 'GET' && url.pathname === '/api/models/list') return await apiModelList(req, res, url);
+    if (req.method === 'POST' && url.pathname === '/api/models/chat') return await apiModelChat(req, res);
     if (req.method === 'POST' && url.pathname === '/api/chat') return await apiChat(req, res);
     if (req.method === 'POST' && url.pathname === '/api/tool') return await apiTool(req, res);
     if (req.method === 'GET' && url.pathname === '/api/health') {
