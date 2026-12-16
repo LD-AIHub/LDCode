@@ -95,3 +95,14 @@ flowchart TD
 - 框架本身不加约束层：不设内置审查，不设行为限制，模型与工具自由绑定。
 - 界面全部中文。
 - 模型只走本地 Ollama。
+
+
+## ⑦ 模型与编码 Agent 接入层（新增）
+
+- `runtime/providers.json`：供应商目录，包含 Ollama、Google Gemini、Groq、OpenRouter、Cloudflare Workers AI、SambaNova、Z.ai 和自定义 OpenAI 兼容接口。
+- `runtime/model-gateway.js`：统一处理模型列表、Chat Completions、上游超时和错误返回。
+- `runtime/server.js`：新增 `/api/models/providers`、`/api/models/list`、`/api/models/chat`；现有 `/api/chat` 可指定 `providerId` 和 `modelId`。
+- OpenCode：作为独立编码 Agent 接入，使用 `/connect`、`/models` 和 `runtime/opencode.providers.example.json` 配置模板。它不是 LDCode 模型网关的免费 API 上游。
+- 密钥只从服务端环境变量读取，不下发浏览器，不提交真实密钥。
+
+免费额度是供应商政策，不是 LDCode 的承诺；调用时以账号当前额度、模型可用性和地区限制为准。当前新增网关完成代码接入，但尚未用真实 API Key 做端到端请求验证。
